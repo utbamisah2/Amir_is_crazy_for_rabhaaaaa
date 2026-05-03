@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Portrait Animation</title>
+
+<style>
+  body {
+    margin: 0;
+    background: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+  }
+
+  canvas {
+    display: block;
+  }
+</style>
+</head>
+
+<body>
+
+<canvas id="canvas"></canvas>
+
+<script>
+const img = new Image();
+img.src = "./the_beatiful_rabha.png"; // must match exactly
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+img.onload = () => {
+  const dpr = window.devicePixelRatio || 1;
+
+  const w = img.width;
+  const h = img.height;
+
+  // --- FIX: proper DPI handling ---
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+
+  canvas.style.width = w + "px";
+  canvas.style.height = h + "px";
+
+  // IMPORTANT: reset transform before scaling
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.scale(dpr, dpr);
+
+  // Draw image at correct logical size
+  ctx.drawImage(img, 0, 0, w, h);
+
+  const data = ctx.getImageData(0, 0, w, h).data;
+
+  ctx.clearRect(0, 0, w, h);
+
+  let points = [];
+
+  // --- FIX: use IMAGE width/height, NOT canvas ---
+  for (let y = 0; y < h; y += 2) {
+    for (let x = 0; x < w; x += 2) {
+
+      let i = (y * w + x) * 4;
+
+      let r = data[i];
+      let g = data[i + 1];
+      let b = data[i + 2];
+
+      let brightness = (r + g + b) / 3;
+
+      if (brightness < 200) {
+        points.push({ x, y });
+      }
+    }
+  }
+
+  points.sort(() => Math.random() - 0.5);
+
+  let index = 0;
+
+  function animate() {
+    for (let i = 0; i < 1000 && index < points.length; i++, index++) {
+      let p = points[index];
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 1.2, 0, Math.PI * 2);
+      ctx.fillStyle = "black";
+      ctx.fill();
+    }
+
+    if (index < points.length) {
+      requestAnimationFrame(animate);
+    }
+  }
+
+  animate();
+};
+</script>
+
+</body>
+</html>
